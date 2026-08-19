@@ -1,1 +1,71 @@
-# game-by-ai
+# NEON SWARM 🔫🛸
+
+A **2D neon arena survival shooter** made entirely with AI, in **Godot 4.7**.
+
+You pilot a tiny ship against endless waves of neon enemies. Collect XP cores, level up,
+pick one of three upgrades, and survive — a **boss** shows up every 5th wave.
+
+![icon](icon.svg)
+
+## 🎮 Controls
+
+| Action | Key |
+|---|---|
+| Move | `WASD` / arrow keys |
+| Aim | mouse (you auto-fire) |
+| Dash (brief invulnerability) | `SPACE` |
+| Pause | `ESC` |
+| Mute | `M` |
+
+## 🕹 Play it
+
+- **In the browser (Web build):** download `neon-swarm-web.zip` from the [latest release](https://github.com/typo1creeper/game-by-ai/releases), unzip it, and serve the folder over HTTP (e.g. `python3 -m http.server`), or just open `index.html`.
+- **Desktop:** download `neon-swarm-linux.zip` / `neon-swarm-windows.zip` and run the executable. On Linux you may need `chmod +x neon_swarm.x86_64`.
+
+## 🧪 Run from source
+
+1. Install [Godot 4.7.2](https://godotengine.org/download) (standard build).
+2. Open this folder with the Godot editor → it imports automatically.
+3. Press **F5** (or click Play).
+
+Command line (headless dev check):
+
+```bash
+godot --headless --path . --import          # import assets
+godot --headless --path . -s res://tests/parse_all.gd   # parse-check all scripts
+godot --headless --path . --quit-after 600 -- --smoke   # smoke test the game
+```
+
+## 🎁 Features
+
+- Endless wave survival with scaling difficulty (HP / speed / damage / count)
+- 5 enemy types: **Drone**, **Spitter**, **Brute**, **Splitter**, **Boss**
+- 10 stackable upgrades: rapid fire, power, multi-shot, piercing, homing, thrusters,
+  nanite repair, overclock (crits), gravity well (magnet), shield array
+- Dash with i-frames, shield charges, crits, pierce, homing bullets
+- Procedurally drawn neon visuals (no image assets), particles, screen shake,
+  floating damage numbers, wave banners
+- Fully synthesized audio: a chiptune-ish synthwave loop + 12 SFX
+  (regenerate with `python3 tools/gen_audio.py`)
+- Persistent high score (`user://save.cfg`)
+- Pause menu, how-to-play panel, game-over stats screen
+- Web / Linux / Windows exports via GitHub Actions
+
+## 🗺 Project layout
+
+```
+scenes/          # .tscn scenes (menu, game, game over, entities)
+scripts/         # GDScript (autoloads, game logic, UI, entities)
+assets/audio/    # generated WAV files
+tools/           # gen_audio.py — synthesizes all audio
+tests/           # parse_all.gd — CI parse checker
+.github/workflows/export.yml  # CI: import, test, export, release
+```
+
+## 🤖 Credits
+
+Made by an AI agent with zero hand-authored art or audio assets.
+Everything — code, art (procedural), music and SFX (synthesized) — was generated
+as part of this project.
+
+License: MIT (see below).

@@ -1,0 +1,82 @@
+name: Build & Export
+
+on:
+  push:
+    branches:
+      - main
+      - "arena/**"
+  workflow_dispatch:
+
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Download Godot 4.7.2
+        run: |
+          wget -q https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip
+          unzip -q Godot_v4.7.2-stable_linux.x86_64.zip
+          sudo mv Godot_v4.7.2-stable_linux.x86_64 /usr/local/bin/godot
+          godot --version
+
+      - name: Download export templates
+        run: |
+          wget -q https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_export_templates.tpz
+          mkdir -p ~/.local/share/godot/export_templates/4.7.2.stable
+          unzip -q -o Godot_v4.7.2-stable_export_templates.tpz -d ~/.local/share/godot/export_templates/4.7.2.stable
+          mv ~/.local/share/godot/export_templates/4.7.2.stable/templates/* ~/.local/share/godot/export_templates/4.7.2.stable/
+          ls ~/.local/share/godot/export_templates/4.7.2.stable/
+
+      - name: Import project
+        run: godot --headless --path . --import
+
+      - name: Parse-check all scripts
+        run: godot --headless --path . -s res://tests/parse_all.gd
+
+      - name: Smoke test (run the game headless ~20s)
+        run: |
+          timeout 180 godot --headless --path . --quit-after 1400 -- --smoke || exit 1
+
+      - name: Export Web
+        run: godot --headless --path . --export-release "Web" build/web/index.html
+
+      - name: Export Linux
+        run: godot --headless --path . --export-release "Linux" build/linux/neon_swarm.x86_64
+
+      - name: Export Windows
+        run: godot --headless --path . --export-release "Windows" build/windows/NeonSwarm.exe
+
+      - name: Package builds
+        run: |
+          cd build
+          zip -r -q neon-swarm-web.zip web
+          zip -r -q neon-swarm-linux.zip linux
+          zip -r -q neon-swarm-windows.zip windows
+          ls -la
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: neon-swarm-builds
+          path: |
+            build/neon-swarm-web.zip
+            build/neon-swarm-linux.zip
+            build/neon-swarm-windows.zip
+          retention-days: 60
+
+      - name: Create GitHub Release
+        if: github.ref == 'refs/heads/main'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.0
+          name: Neon Swarm v1.0.0
+          body: |
+            **Neon Swarm** — a neon arena survival shooter made entirely by AI (Godot 4.7).
+            - 🕹 [Play in browser](https://github.com/${{ github.repository }}/releases) (download the web build)
+            - Controls: WASD move · Mouse aim · SPACE dash · ESC pause
+          files: |
+            build/neon-swarm-web.zip
+            build/neon-swarm-linux.zip
+            build/neon-swarm-windows.zip
