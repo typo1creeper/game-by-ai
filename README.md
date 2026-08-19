@@ -49,7 +49,26 @@ godot --headless --path . --quit-after 600 -- --smoke   # smoke test the game
   (regenerate with `python3 tools/gen_audio.py`)
 - Persistent high score (`user://save.cfg`)
 - Pause menu, how-to-play panel, game-over stats screen
-- Web / Linux / Windows exports via GitHub Actions
+- Web / Linux / Windows export presets included
+
+## 🔨 Building / exporting
+
+Open the project in the Godot editor, then **Project ▸ Export**. Export presets for
+**Web**, **Linux** and **Windows** are already configured (`export_presets.cfg`).
+
+Headless export (after installing the matching export templates):
+
+```bash
+godot --headless --path . --import
+godot --headless --path . --export-release "Web" build/web/index.html
+godot --headless --path . --export-release "Linux" build/linux/neon_swarm.x86_64
+godot --headless --path . --export-release "Windows" build/windows/NeonSwarm.exe
+```
+
+`ci/export.yml` is a ready-to-use GitHub Actions workflow that installs Godot,
+imports, runs a headless smoke test, and exports all three platforms. To enable it,
+move it to `.github/workflows/export.yml` in your fork (the AI bot that made this
+project couldn't push workflow files, so it ships in `ci/` instead).
 
 ## 🗺 Project layout
 
@@ -57,9 +76,9 @@ godot --headless --path . --quit-after 600 -- --smoke   # smoke test the game
 scenes/          # .tscn scenes (menu, game, game over, entities)
 scripts/         # GDScript (autoloads, game logic, UI, entities)
 assets/audio/    # generated WAV files
-tools/           # gen_audio.py — synthesizes all audio
+tools/           # gen_audio.py — synthesizes all audio · serve_web.py — preview server
 tests/           # parse_all.gd — CI parse checker
-.github/workflows/export.yml  # CI: import, test, export, release
+ci/export.yml    # GitHub Actions workflow (move to .github/workflows/ to enable)
 ```
 
 ## 🤖 Credits

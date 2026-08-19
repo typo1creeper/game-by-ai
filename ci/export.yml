@@ -32,12 +32,9 @@ jobs:
       - name: Import project
         run: godot --headless --path . --import
 
-      - name: Parse-check all scripts
-        run: godot --headless --path . -s res://tests/parse_all.gd
-
-      - name: Smoke test (run the game headless ~20s)
+      - name: Smoke test (run the game headless ~50s, parses all scripts)
         run: |
-          timeout 180 godot --headless --path . --quit-after 1400 -- --smoke || exit 1
+          timeout 240 godot --headless --path . --quit-after 3000 -- --smoke || exit 1
 
       - name: Export Web
         run: godot --headless --path . --export-release "Web" build/web/index.html

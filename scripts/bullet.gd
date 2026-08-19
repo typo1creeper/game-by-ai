@@ -76,19 +76,21 @@ func _physics_process(delta: float) -> void:
 
 func _on_area_entered(area: Area2D) -> void:
 	if friendly:
-		if area.is_in_group("enemies") and not _hit.has(area):
+		var enemy := area as Enemy
+		if enemy != null and not _hit.has(area):
 			_hit.append(area)
 			var is_crit := randf() < crit_chance
 			var dmg := damage * (crit_mult if is_crit else 1.0)
-			area.take_damage(dmg, global_position, is_crit)
+			enemy.take_damage(dmg, global_position, is_crit)
 			SFX.play("enemy_hit", -11.0, randf_range(0.85, 1.15))
 			if pierce_left > 0:
 				pierce_left -= 1
 			else:
 				queue_free()
 	else:
-		if area.is_in_group("player"):
-			area.take_damage(damage, global_position)
+		var player := area as Player
+		if player != null:
+			player.take_damage(damage, global_position)
 			queue_free()
 
 

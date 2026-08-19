@@ -29,7 +29,7 @@ const TYPES := {
 		"score": 25, "xp": 2,
 	},
 	"boss": {
-		"hp": 1900.0, "speed": 52.0, "damage": 32.0, "radius": 46.0,
+		"hp": 1100.0, "speed": 52.0, "damage": 32.0, "radius": 46.0,
 		"color": Color(0.9, 0.3, 1.0), "glow": Color(0.85, 0.3, 1.0, 0.6),
 		"score": 600, "xp": 4,
 	},
@@ -75,7 +75,7 @@ func setup(p_type: String, hp_mult: float, speed_mult: float, dmg_mult: float) -
 	is_boss = type == "boss"
 	_color = t["color"]
 	_glow = t["glow"]
-	$CollisionShape2D.shape.radius = radius
+	($CollisionShape2D.shape as CircleShape2D).radius = radius
 	_apply_visuals()
 	queue_redraw()
 
@@ -84,8 +84,8 @@ func take_damage(amount: float, _from: Vector2, is_crit: bool) -> void:
 	hp -= amount
 	_flash = 0.08
 	_knock = (global_position - _from).normalized() * 60.0
-	var game := get_tree().current_scene
-	if game != null and game.has_method("add_damage_text"):
+	var game := get_tree().current_scene as Game
+	if game != null:
 		game.add_damage_text(global_position + Vector2(0, -radius - 8), str(int(amount)), is_crit)
 	if hp <= 0.0:
 		_die()
@@ -98,7 +98,7 @@ func _die() -> void:
 		return
 	GameState.add_score(score_value)
 	GameState.kills += 1
-	var game := get_tree().current_scene
+	var game := get_tree().current_scene as Game
 	if game != null:
 		if is_boss:
 			game.explosion(global_position, 130.0, _color, 1.6)
@@ -125,7 +125,7 @@ func _physics_process(delta: float) -> void:
 	_boss_action_cd -= delta
 	_phase += delta
 
-	var player: Node2D = get_tree().get_first_node_in_group("player")
+	var player := get_tree().get_first_node_in_group("player") as Player
 	if player == null or not is_instance_valid(player):
 		return
 
@@ -179,7 +179,7 @@ func _boss_behavior(_delta: float, player: Node2D, to_player: Vector2, dist: flo
 	_boss_minion_cd -= _delta
 	if _boss_minion_cd <= 0.0 and _boss_minions < 4:
 		_boss_minion_cd = 4.0
-		var game := get_tree().current_scene
+		var game := get_tree().current_scene as Game
 		if game != null:
 			game.spawn_enemy("drone", global_position + Vector2(randf_range(-40, 40), randf_range(-40, 40)), 0.8)
 			_boss_minions += 1
@@ -193,7 +193,7 @@ func _fire_radial(count: int) -> void:
 
 
 func _fire_enemy_burst(count: int) -> void:
-	var player: Node2D = get_tree().get_first_node_in_group("player")
+	var player := get_tree().get_first_node_in_group("player") as Player
 	if player == null:
 		return
 	var base := (player.global_position - global_position).angle()
@@ -205,8 +205,8 @@ func _fire_enemy_burst(count: int) -> void:
 
 func _spawn_enemy_bullet(pos: Vector2, dir: Vector2) -> void:
 	var b := Bullet.create(pos, dir, 6.0 + GameState.wave * 0.6, 0, false, 0.0, 1.0, false)
-	var game := get_tree().current_scene
-	if game != null and game.has_method("add_bullet"):
+	var game := get_tree().current_scene as Game
+	if game != null:
 		game.add_bullet(b)
 
 

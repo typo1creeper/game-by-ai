@@ -1,13 +1,11 @@
 extends Node2D
+class_name Game
 ## Main gameplay controller: waves, enemy spawning, upgrades, effects, pause.
 
 const ARENA_RECT := Rect2(-1200, -800, 2400, 1600)
 const PLAYER_SCENE := preload("res://scenes/player.tscn")
 const ENEMY_SCENE := preload("res://scenes/enemy.tscn")
 const CORE_SCENE := preload("res://scenes/xp_core.tscn")
-const HUD_SCRIPT := preload("res://scripts/hud.gd")
-const UPGRADE_PANEL_SCRIPT := preload("res://scripts/upgrade_panel.gd")
-const PAUSE_PANEL_SCRIPT := preload("res://scripts/pause_panel.gd")
 const GAME_OVER_SCENE := "res://scenes/game_over.tscn"
 
 const UPGRADES := {
@@ -29,10 +27,10 @@ var _bullets: Node2D
 var _cores: Node2D
 var _effects: Node2D
 var _camera: Camera2D
-var _hud: Control
-var _upgrade_panel: CanvasLayer
-var _pause_panel: CanvasLayer
-var _starfield: Node2D
+var _hud: Hud
+var _upgrade_panel: UpgradePanel
+var _pause_panel: PausePanel
+var _starfield: Starfield
 var _glow_tex: GradientTexture2D
 
 var wave := 0
@@ -54,7 +52,7 @@ func _ready() -> void:
 	GameState.reset_run()
 	_glow_tex = _make_glow_texture()
 
-	_starfield = preload("res://scripts/starfield.gd").new()
+	_starfield = Starfield.new()
 	add_child(_starfield)
 
 	_enemies = Node2D.new()
@@ -80,6 +78,24 @@ func _ready() -> void:
 	add_child(_camera)
 	_camera.make_current()
 
+	var hud_layer := CanvasLayer.new()
+	hud_layer.layer = 10
+	add_child(hud_layer)
+	_hud = Hud.new()
+	hud_layer.add_child(_hud)
+	_hud.set_best(GameState.high_score)
+	GameState.score_changed.connect(_on_score_changed)
+
+	_upgrade_panel = UpgradePanel.new()
+	add_child(_upgrade_panel)
+	_upgrade_panel.picked.connect(_apply_upgrade)
+
+	_pause_panel = PausePanel.new()
+	add_child(_pause_panel)
+	_pause_panel.resumed.connect(func() -> void: pass)
+	_pause_panel.restarted.connect(_restart)
+	_pause_panel.quit_to_menu.connect(_to_menu)
+
 	player = PLAYER_SCENE.instantiate()
 	player.position = Vector2.ZERO
 	player.died.connect(_on_player_died)
@@ -90,24 +106,6 @@ func _ready() -> void:
 	player.shake_requested.connect(shake)
 	add_child(player)
 
-	var hud_layer := CanvasLayer.new()
-	hud_layer.layer = 10
-	add_child(hud_layer)
-	_hud = HUD_SCRIPT.new()
-	hud_layer.add_child(_hud)
-	_hud.set_best(GameState.high_score)
-	GameState.score_changed.connect(_on_score_changed)
-
-	_upgrade_panel = UPGRADE_PANEL_SCRIPT.new()
-	add_child(_upgrade_panel)
-	_upgrade_panel.picked.connect(_apply_upgrade)
-
-	_pause_panel = PAUSE_PANEL_SCRIPT.new()
-	add_child(_pause_panel)
-	_pause_panel.resumed.connect(func() -> void: pass)
-	_pause_panel.restarted.connect(_restart)
-	_pause_panel.quit_to_menu.connect(_to_menu)
-
 	SFX.play_music()
 	_start_wave(1)
 	if _smoke:
@@ -116,6 +114,44 @@ func _ready() -> void:
 		player.speed = 520.0
 		player.homing = true
 		player.pierce = 3
+		player.magnet_radius = 99999.0
+		player.add_xp(250)
+		_smoke_parse_check()
+
+
+func _smoke_parse_check() -> void:
+	# Load every .gd in the project to surface parse errors (autoloads are active here).
+	var failed := 0
+	var checked := 0
+	for path in _collect_gd("res://scripts"):
+		checked += 1
+		if load(path) == null:
+			failed += 1
+			push_error("PARSE FAILED: " + path)
+	for path in _collect_gd("res://tests"):
+		checked += 1
+		if load(path) == null:
+			failed += 1
+			push_error("PARSE FAILED: " + path)
+	print("SMOKE_PARSE: %d failed of %d scripts" % [failed, checked])
+
+
+func _collect_gd(dir_path: String) -> Array[String]:
+	var out: Array[String] = []
+	var d := DirAccess.open(dir_path)
+	if d == null:
+		return out
+	d.list_dir_begin()
+	var f := d.get_next()
+	while f != "":
+		if not f.begins_with("."):
+			var full := dir_path + "/" + f
+			if d.current_is_dir():
+				out.append_array(_collect_gd(full))
+			elif f.ends_with(".gd"):
+				out.append(full)
+		f = d.get_next()
+	return out
 
 
 func _process(delta: float) -> void:
@@ -141,7 +177,7 @@ func _process(delta: float) -> void:
 		_spawn_timer -= delta
 		if _spawn_timer <= 0.0 and _spawn_budget > 0:
 			_spawn_timer = _spawn_interval
-			_spawn_enemy(_pick_type(), _edge_pos(), 1.0)
+			spawn_enemy(_pick_type(), _edge_pos(), 1.0)
 	elif _between_waves > 0.0:
 		_between_waves -= delta
 		if _between_waves <= 0.0:
@@ -180,7 +216,7 @@ func _start_wave(n: int) -> void:
 func _spawn_boss() -> void:
 	if _game_over_pending:
 		return
-	_spawn_enemy("boss", Vector2(randf_range(-320.0, 320.0), -760.0), 1.0)
+	spawn_enemy("boss", Vector2(randf_range(-320.0, 320.0), -760.0), 1.0)
 
 
 func _pick_type() -> String:
@@ -231,7 +267,7 @@ func spawn_enemy(type_name: String, pos: Vector2, hp_scale: float) -> void:
 	e.setup(type_name, _hp_mult() * hp_scale, _speed_mult(), _dmg_mult())
 	e.global_position = pos
 	e.dead.connect(_on_enemy_dead)
-	_enemies.add_child(e)
+	_enemies.add_child.call_deferred(e)
 	_alive += 1
 	_hud.set_enemies(_alive)
 
@@ -259,10 +295,10 @@ func add_bullet(b: Bullet) -> void:
 
 
 func spawn_core(pos: Vector2, value: int) -> void:
-	var c := CORE_SCENE.instantiate()
+	var c: XpCore = CORE_SCENE.instantiate()
 	c.global_position = pos
 	c.value = value
-	_cores.add_child(c)
+	_cores.add_child.call_deferred(c)
 
 
 func core_burst(pos: Vector2) -> void:
@@ -330,8 +366,9 @@ func shake(strength: float) -> void:
 
 func _on_score_changed(s: int) -> void:
 	_hud.set_score(s)
-	if s > GameState.high_score:
-		_hud.set_best(s)
+	_hud.set_best(GameState.high_score)
+	if _smoke and s > 0:
+		print("SMOKE_SCORE: %d (kills %d)" % [s, GameState.kills])
 
 
 func _on_level_up(level: int) -> void:
@@ -339,9 +376,14 @@ func _on_level_up(level: int) -> void:
 	GameState.level = level
 	SFX.play("levelup", -4.0)
 	if _smoke:
-		var picks := _roll_upgrades()
-		if not picks.is_empty():
-			_apply_upgrade(picks[0])
+		print("SMOKE_LEVEL_UP: reached level %d" % level)
+	if _smoke:
+		# Exercise the real upgrade panel: show it, then auto-pick after a moment.
+		_show_upgrades()
+		get_tree().create_timer(0.35).timeout.connect(func() -> void:
+			if _upgrade_panel.visible:
+				_upgrade_panel.pick_by_index(0)
+		)
 	else:
 		_show_upgrades()
 

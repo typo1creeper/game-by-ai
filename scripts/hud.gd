@@ -1,4 +1,5 @@
 extends Control
+class_name Hud
 ## In-game HUD: HP/XP bars, shield pips, score/wave readouts, banners.
 
 var hp_cur := 100
@@ -49,7 +50,8 @@ func _ready() -> void:
 	tw.tween_property(_hint, "modulate:a", 0.0, 1.2)
 
 
-func _mk_label(text: String, size: int, color: Color, pos: Vector2, align: HorizontalAlignment, width: int) -> Label:
+func _mk_label(text: String, size: int, color: Color, pos: Vector2,
+		align: HorizontalAlignment = HORIZONTAL_ALIGNMENT_LEFT, width: int = 0) -> Label:
 	var l := Label.new()
 	l.text = text
 	l.add_theme_font_size_override("font_size", size)
@@ -57,7 +59,7 @@ func _mk_label(text: String, size: int, color: Color, pos: Vector2, align: Horiz
 	l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.75))
 	l.add_theme_constant_override("outline_size", 4)
 	l.horizontal_alignment = align
-	l.size = Vector2(width, 40)
+	l.size = Vector2(width if width > 0 else 160, 40)
 	l.position = pos
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(l)

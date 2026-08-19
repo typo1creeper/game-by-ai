@@ -3,13 +3,13 @@ extends Control
 
 const GAME_SCENE := "res://scenes/game.tscn"
 const MENU_SCENE := "res://scenes/main_menu.tscn"
-const STARFIELD_SCRIPT := preload("res://scripts/starfield.gd")
 
 var _time := 0.0
+var _leaving := false
 
 
 func _ready() -> void:
-	var starfield := STARFIELD_SCRIPT.new()
+	var starfield := Starfield.new()
 	starfield.bounds_rect = Rect2(0, 0, 1280, 720)
 	add_child(starfield)
 
@@ -149,10 +149,16 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _on_retry() -> void:
+	if _leaving:
+		return
+	_leaving = true
 	SFX.play("ui_click", -4.0)
 	get_tree().change_scene_to_file(GAME_SCENE)
 
 
 func _on_menu() -> void:
+	if _leaving:
+		return
+	_leaving = true
 	SFX.play("ui_click", -4.0)
 	get_tree().change_scene_to_file(MENU_SCENE)

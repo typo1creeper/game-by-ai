@@ -1,4 +1,5 @@
 extends CanvasLayer
+class_name UpgradePanel
 ## Level-up upgrade selection panel. Pauses the game while visible.
 
 signal picked(upgrade_id: String)

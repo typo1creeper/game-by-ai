@@ -1,4 +1,5 @@
 extends CanvasLayer
+class_name PausePanel
 ## Pause menu. Pauses the game while visible.
 
 signal resumed

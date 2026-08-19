@@ -2,9 +2,8 @@ extends Control
 ## Main menu: title screen, buttons, high score, controls panel.
 
 const GAME_SCENE := "res://scenes/game.tscn"
-const STARFIELD_SCRIPT := preload("res://scripts/starfield.gd")
 
-var _starfield: Node2D
+var _starfield: Starfield
 var _howto_panel: Control
 var _start_button: Button
 var _mute_button: Button
@@ -13,10 +12,11 @@ var _title_label: Label
 var _best_label: Label
 var _time := 0.0
 var _intro_t := 0.0
+var _starting := false
 
 
 func _ready() -> void:
-	_starfield = STARFIELD_SCRIPT.new()
+	_starfield = Starfield.new()
 	_starfield.bounds_rect = Rect2(0, 0, 1280, 720)
 	add_child(_starfield)
 
@@ -63,6 +63,10 @@ func _ready() -> void:
 	tw.parallel().tween_property(_title_label, "scale", Vector2.ONE, 0.7).from(Vector2(0.8, 0.8)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 	SFX.play_music()
+
+	# Headless smoke test: jump straight into the game.
+	if "--smoke" in OS.get_cmdline_user_args():
+		_on_start.call_deferred()
 
 
 func _process(delta: float) -> void:
@@ -137,8 +141,7 @@ func _build_howto_panel() -> void:
 	vb.add_theme_constant_override("separation", 10)
 	box.add_child(vb)
 
-	var t := _mk_label("HOW TO PLAY", 30, Color(0.5, 0.9, 1.0), Vector2.ZERO, HORIZONTAL_ALIGNMENT_CENTER, 0)
-	vb.add_child(t)
+	_mk_label("HOW TO PLAY", 30, Color(0.5, 0.9, 1.0), Vector2.ZERO, HORIZONTAL_ALIGNMENT_CENTER, 0, vb)
 	var lines := [
 		"WASD / ARROWS  — move your ship",
 		"MOUSE  — aim (you auto-fire)",
@@ -152,11 +155,9 @@ func _build_howto_panel() -> void:
 		"Don't let the swarm reach you.",
 	]
 	for line in lines:
-		var l := _mk_label(line, 17, Color(0.85, 0.9, 0.95), Vector2.ZERO, HORIZONTAL_ALIGNMENT_CENTER, 0)
-		vb.add_child(l)
+		_mk_label(line, 17, Color(0.85, 0.9, 0.95), Vector2.ZERO, HORIZONTAL_ALIGNMENT_CENTER, 0, vb)
 
-	var close_hint := _mk_label("[ ESC or H to close ]", 14, Color(0.55, 0.65, 0.8), Vector2.ZERO, HORIZONTAL_ALIGNMENT_CENTER, 0)
-	vb.add_child(close_hint)
+	_mk_label("[ ESC or H to close ]", 14, Color(0.55, 0.65, 0.8), Vector2.ZERO, HORIZONTAL_ALIGNMENT_CENTER, 0, vb)
 
 
 func _make_nebula(color: Color) -> Sprite2D:
@@ -179,7 +180,9 @@ func _make_nebula(color: Color) -> Sprite2D:
 	return spr
 
 
-func _mk_label(text: String, size: int, color: Color, pos: Vector2, align: HorizontalAlignment, width: int) -> Label:
+func _mk_label(text: String, size: int, color: Color, pos: Vector2,
+		align: HorizontalAlignment = HORIZONTAL_ALIGNMENT_LEFT, width: int = 0,
+		parent: Node = null) -> Label:
 	var l := Label.new()
 	l.text = text
 	l.add_theme_font_size_override("font_size", size)
@@ -191,7 +194,10 @@ func _mk_label(text: String, size: int, color: Color, pos: Vector2, align: Horiz
 		l.size = Vector2(width, 60)
 	l.position = pos
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(l)
+	if parent != null:
+		parent.add_child(l)
+	else:
+		add_child(l)
 	return l
 
 
@@ -230,6 +236,9 @@ func _update_best() -> void:
 
 
 func _on_start() -> void:
+	if _starting:
+		return
+	_starting = true
 	SFX.play("ui_click", -4.0)
 	get_tree().change_scene_to_file(GAME_SCENE)
 

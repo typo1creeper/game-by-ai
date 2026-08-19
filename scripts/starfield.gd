@@ -1,4 +1,5 @@
 extends Node2D
+class_name Starfield
 ## Procedural parallax starfield background. Lives in world space.
 
 const STAR_COUNT := 150

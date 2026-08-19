@@ -49,8 +49,6 @@ var _engine: CPUParticles2D
 
 func _ready() -> void:
 	add_to_group("player")
-	_collision_layer = 1
-	_collision_mask = 8
 	_build_visuals()
 	hp_changed.emit(hp, max_hp)
 	shield_changed.emit(shield)
@@ -142,8 +140,8 @@ func _shoot() -> void:
 		if bullet_count > 1:
 			off = lerpf(-bullet_spread, bullet_spread, i / float(bullet_count - 1))
 		var b := Bullet.create(global_position + aim * 26.0, aim.rotated(off), damage, pierce, homing, crit_chance, crit_mult, true)
-		var game := get_tree().current_scene
-		if game != null and game.has_method("add_bullet"):
+		var game := get_tree().current_scene as Game
+		if game != null:
 			game.add_bullet(b)
 	SFX.play("shoot", -13.0, 1.0 + bullet_count * 0.02)
 	shot_fired.emit(bullet_count)
@@ -177,7 +175,7 @@ func _die() -> void:
 		return
 	_dead = true
 	set_deferred("monitoring", false)
-	var game := get_tree().current_scene
+	var game := get_tree().current_scene as Game
 	if game != null:
 		game.explosion(global_position, 90.0, Color(0.4, 0.85, 1.0), 1.4)
 		game.shake(18.0)

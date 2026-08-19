@@ -23,7 +23,7 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	_tw += delta * 5.0
-	var player: Node2D = get_tree().get_first_node_in_group("player")
+	var player := get_tree().get_first_node_in_group("player") as Player
 	if player == null or not is_instance_valid(player):
 		position.y += 30.0 * delta
 		return
@@ -35,14 +35,14 @@ func _physics_process(delta: float) -> void:
 		_collect(player)
 
 
-func _collect(player: Node2D) -> void:
+func _collect(player: Player) -> void:
 	if _picked:
 		return
 	_picked = true
 	player.add_xp(value)
 	SFX.play("pickup", -8.0, 1.0 + minf(value, 4) * 0.05)
-	var game := get_tree().current_scene
-	if game != null and game.has_method("core_burst"):
+	var game := get_tree().current_scene as Game
+	if game != null:
 		game.core_burst(global_position)
 	queue_free()
 
