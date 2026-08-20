@@ -5,3 +5,7 @@
 
 # Exported builds
 build/
+release/
+
+# Local archive
+/neon-swarm.zip

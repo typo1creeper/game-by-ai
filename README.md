@@ -17,6 +17,26 @@ pick one of three upgrades, and survive — a **boss** shows up every 5th wave.
 | Pause | `ESC` |
 | Mute | `M` |
 
+## 🎁 Releases
+
+Ready-to-play builds are published as **GitHub Releases** — see the
+[releases page](https://github.com/typo1creeper/game-by-ai/releases).
+
+| Asset | Platform | How to run |
+|---|---|---|
+| `neon-swarm-windows.zip` | Windows x86_64 | unzip → double-click `NeonSwarm.exe` |
+| `neon-swarm-linux.zip` | Linux x86_64 | unzip → `chmod +x neon_swarm.x86_64 && ./neon_swarm.x86_64` |
+| `neon-swarm-web.zip` | Any browser | unzip → `python3 -m http.server` in the folder → open `http://localhost:8000` |
+
+Rebuild everything from source with:
+
+```bash
+godot --headless --path . --import
+godot --headless --path . --export-release "Web"    build/web/index.html
+godot --headless --path . --export-release "Linux"  build/linux/neon_swarm.x86_64
+godot --headless --path . --export-release "Windows" build/windows/NeonSwarm.exe
+```
+
 ## 🕹 Play it
 
 - **In the browser (Web build):** download `neon-swarm-web.zip` from the [latest release](https://github.com/typo1creeper/game-by-ai/releases), unzip it, and serve the folder over HTTP (e.g. `python3 -m http.server`), or just open `index.html`.
